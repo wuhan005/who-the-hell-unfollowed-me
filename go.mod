@@ -1,6 +1,6 @@
 module github.com/wuhan005/who-the-hell-unfollowed-me
 
-go 1.25
+go 1.27
 
 require (
 	github.com/google/go-github/v50 v50.2.0
