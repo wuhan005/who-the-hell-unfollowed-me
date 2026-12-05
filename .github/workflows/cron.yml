@@ -1,23 +1,40 @@
 name: Cron
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '3-59/10 * * * *' # Avoid the start-of-hour scheduling surge.
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  GOTOOLCHAIN: local
 
 jobs:
   cron:
     name: Run cron
     runs-on: ubuntu-latest
+    timeout-minutes: 9
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Install Go
-        uses: actions/setup-go@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          go-version: 1.25
+          persist-credentials: false
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          check-latest: true
+          # Build without restoring shared caches before using the Gist token.
+          cache: false
+      - name: Build
+        run: go build -mod=readonly -o "$RUNNER_TEMP/who-the-hell-unfollowed-me" .
       - name: Execute
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
           GIST_ID: ${{ secrets.GIST_ID }}
-        run: |
-          go run main.go
+        run: exec "$RUNNER_TEMP/who-the-hell-unfollowed-me"
